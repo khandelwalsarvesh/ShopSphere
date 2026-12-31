@@ -1,0 +1,39 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Java and Maven
+target/
+**/target/
+*.class
+*.jar
+
+# React and Node
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# IDE
+.idea/
+*.iml
+
+# Logs
+*.log
+logs/
+
+# Local backups
+mysql-backup/
+kafka-backup/
+
+# Local archives
+*.zip
+
+# Operating system
+.DS_Store
+Thumbs.db

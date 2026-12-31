@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-Commerce Payment</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+    <h2>Complete Your Payment</h2>
+
+    <label>Customer JWT Token:</label><br>
+    <input type="password" id="token" placeholder="Paste your JWT token">
+    <br><br>
+
+    <label>Order ID:</label><br>
+    <input type="number" id="orderId" value="1">
+    <br><br>
+
+    <button onclick="startPayment()">Pay Now</button>
+
+    <p id="message"></p>
+
+    <script>
+        async function startPayment() {
+
+            const token = document.getElementById("token").value.trim();
+            const orderId = document.getElementById("orderId").value;
+
+            if (!token || !orderId) {
+                alert("Please enter JWT token and Order ID");
+                return;
+            }
+
+            const message = document.getElementById("message");
+            message.innerText = "Creating payment...";
+
+            try {
+                const response = await fetch("/api/payments/create", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        orderId: Number(orderId)
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                const payment = await response.json();
+
+                const options = {
+                    key: payment.razorpayKeyId,
+                    amount: Math.round(Number(payment.amount) * 100),
+                    currency: payment.currency,
+                    name: "My E-Commerce Store",
+                    description: "Order #" + payment.orderId,
+                    order_id: payment.razorpayOrderId,
+
+                    handler: async function (razorpayResponse) {
+
+                        message.innerText = "Verifying payment...";
+
+                        try {
+                            const verifyResponse = await fetch(
+                                "/api/payments/verify",
+                                {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                        "Authorization": "Bearer " + token
+                                    },
+                                    body: JSON.stringify({
+                                        razorpayOrderId:
+                                            razorpayResponse.razorpay_order_id,
+                                        razorpayPaymentId:
+                                            razorpayResponse.razorpay_payment_id,
+                                        razorpaySignature:
+                                            razorpayResponse.razorpay_signature
+                                    })
+                                }
+                            );
+
+                            const result = await verifyResponse.text();
+
+                            if (!verifyResponse.ok) {
+                                throw new Error(result);
+                            }
+
+                            message.innerText = result;
+
+                        } catch (error) {
+                            message.innerText =
+                                "Verification failed: " + error.message;
+                        }
+                    },
+
+                    modal: {
+                        ondismiss: function () {
+                            message.innerText = "Checkout closed.";
+                        }
+                    }
+                };
+
+                const razorpay = new Razorpay(options);
+                razorpay.open();
+
+            } catch (error) {
+                message.innerText = "Error: " + error.message;
+            }
+        }
+    </script>
+
+</body>
+</html>
